@@ -5,7 +5,8 @@ import {
   signOut
 } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "./firebase";
+import { httpsCallable } from "firebase/functions";
+import { auth, db, functions } from "./firebase";
 import "./style.css";
 
 document.querySelector("#app").innerHTML = `
@@ -41,6 +42,17 @@ document.querySelector("#app").innerHTML = `
         <strong>Your progress</strong>
         <span id="progress-status">Loading progress…</span>
       </div>
+      <div class="coach-box">
+        <h3>Quest Coach</h3>
+        <p>Ask for a hint grounded in today's challenge. The coach cannot change your progress.</p>
+        <textarea id="coach-question" maxlength="300" rows="3" placeholder="What should I focus on?"></textarea>
+        <button id="ask-coach" type="button">Ask for a hint</button>
+        <p id="coach-status" class="status" role="status"></p>
+      </div>
+      <div class="completion-box">
+        <button id="complete-quest" type="button">Complete quest and earn 10 points</button>
+        <p id="completion-status" class="status" role="status"></p>
+      </div>
       <p id="quest-status" class="status" role="status"></p>
     </section>
   </section>
@@ -50,8 +62,12 @@ const authPanel = document.querySelector("#auth-panel");
 const questPanel = document.querySelector("#quest-panel");
 const authStatus = document.querySelector("#auth-status");
 const questStatus = document.querySelector("#quest-status");
+const coachStatus = document.querySelector("#coach-status");
+const completionStatus = document.querySelector("#completion-status");
 const authForm = document.querySelector("#auth-form");
 const registerButton = document.querySelector("#register");
+const askCoach = httpsCallable(functions, "askQuestCoach");
+const completeQuest = httpsCallable(functions, "completeQuest");
 
 function showAuthError(error) {
   const messages = {
@@ -115,6 +131,42 @@ document.querySelector("#sign-out").addEventListener("click", async () => {
   } catch (error) {
     console.error("Sign-out failed.", error);
     questStatus.textContent = "Sign-out failed. Try again.";
+  }
+});
+
+document.querySelector("#ask-coach").addEventListener("click", async () => {
+  const question = document.querySelector("#coach-question").value.trim();
+  if (!question) {
+    coachStatus.textContent = "Enter a question first.";
+    return;
+  }
+
+  coachStatus.textContent = "Thinking…";
+  try {
+    const result = await askCoach({ question });
+    coachStatus.textContent = result.data.reply;
+  } catch (error) {
+    console.error("Quest Coach request failed.", error);
+    coachStatus.textContent = error.code === "functions/unauthenticated"
+      ? "Sign in before asking the coach."
+      : "The coach is unavailable. Try again later.";
+  }
+});
+
+document.querySelector("#complete-quest").addEventListener("click", async () => {
+  completionStatus.textContent = "Recording completion…";
+  try {
+    const result = await completeQuest();
+    const reward = result.data;
+    completionStatus.textContent = reward.alreadyCompleted
+      ? "Already completed. Your reward was not duplicated."
+      : "Quest complete: 10 points and the First Quest badge earned.";
+    if (auth.currentUser) {
+      await loadQuest(auth.currentUser);
+    }
+  } catch (error) {
+    console.error("Quest completion failed.", error);
+    completionStatus.textContent = "Completion failed. Your progress was not changed.";
   }
 });
 

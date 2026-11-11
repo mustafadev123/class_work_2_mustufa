@@ -6,7 +6,7 @@
   },
   "main": "index.js",
   "scripts": {
-    "test": "node --test"
+    "test": "firebase emulators:exec --only firestore --project cloud-quest-graduate-test \"node --test boundary.test.js\""
   },
   "dependencies": {
     "firebase-admin": "^13.0.0",

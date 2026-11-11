@@ -45,6 +45,14 @@ button.secondary { color: #342f96; background: #eef0ff; }
 
 .progress-box { display: flex; justify-content: space-between; gap: 16px; margin-top: 26px; padding: 16px; background: #f3f5ff; border-radius: 10px; }
 
+textarea { width: 100%; padding: 12px 14px; resize: vertical; color: #172033; background: #fbfcff; border: 1px solid #cbd2e4; border-radius: 9px; font: inherit; }
+
+.coach-box, .completion-box { margin-top: 22px; padding-top: 22px; border-top: 1px solid #e3e7f2; }
+
+.coach-box h3 { margin: 0 0 6px; }
+
+.coach-box p, .completion-box p { color: #59647e; }
+
 @media (max-width: 560px) {
   .hero { padding: 32px 24px; }
   .section-heading, .progress-box { align-items: stretch; flex-direction: column; }
