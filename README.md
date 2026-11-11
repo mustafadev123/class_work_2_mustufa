@@ -31,3 +31,46 @@ The final README will record the emulator test command and result, the Hosting U
 - `challenges/today` stores shared challenge content and is read-only to clients.
 - `users/{uid}/progress/today` stores private learner progress and is read-only to clients.
 - Only the authenticated learner can read their progress; reward writes will be handled by the trusted callable Function in Phase 3.
+
+## Seed the challenge
+
+With the Firestore emulator running, seed the shared challenge:
+
+```powershell
+$env:FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"
+Push-Location functions
+npm.cmd run seed
+Pop-Location
+```
+
+## Graduate verification
+
+The automated graduate boundary test is:
+
+```powershell
+$jdk = Get-ChildItem "C:\Program Files\Microsoft" -Directory | Where-Object { $_.Name -like "jdk-21*" } | Select-Object -First 1
+$env:JAVA_HOME = $jdk.FullName
+$env:Path = "$($jdk.FullName)\bin;$env:Path"
+Push-Location functions
+npm.cmd test
+Pop-Location
+```
+
+Result: **1 test passed**. An authenticated learner can read the challenge, while a direct client write attempting to award `999` points is denied by Firestore Rules.
+
+The web production build also passes with `npm.cmd run build`.
+
+## Reflection (graduate pathway)
+
+The Quest Coach is a callable Firebase Function that reads the shared challenge and signed-in learner progress before returning a grounded hint. I checked safety by attempting a direct client write to the reward document; Firestore Rules denied it, and the reward Function derives the UID from verified Auth context. Completion is explicit, and a transaction makes the 10-point First Quest reward idempotent on retries. The limitation is that the coach response is deterministic rather than connected to a production model gateway, so model quality is not evaluated. A next step is connecting a server-side provider and adding emulator coverage for duplicate completion and adversarial prompts. No client receives service credentials.
+
+## Deployment
+
+After configuring the course Firebase project alias and `.env.local`, run:
+
+```powershell
+npm.cmd run build
+npx.cmd firebase-tools deploy --only hosting,functions,firestore:rules
+```
+
+Hosting URL: **pending course project configuration**.
