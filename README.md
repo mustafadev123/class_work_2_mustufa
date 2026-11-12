@@ -1,13 +1,13 @@
 # Cloud Quest
 
-Cloud Quest is a small Firebase learning journey for CW-02. It follows the **graduate pathway**: the core learner flow is paired with an automated emulator test for an authentication, read-only, reward, or duplicate-completion boundary. The Android client is implemented in Flutter for physical-device testing.
+Cloud Quest is a small Firebase learning journey for CW-02. The primary submission is the Flutter Android client in [mobile_app](./mobile_app), tested on a physical Android device. It follows the **graduate pathway**: the core learner flow is paired with an automated emulator boundary test and a deeper trust-boundary explanation.
 
 ## Phase plan
 
-1. **Foundation** - Vite app, Firebase configuration, rules, Functions shell, and emulator setup.
+1. **Foundation** - Flutter Android client, Firebase configuration, rules, Functions shell, and emulator setup.
 2. **Core flow** - Authentication, protected challenge view, learner progress, and sign-out.
-3. **Trust boundaries** - Read-only Quest Coach tool, idempotent callable reward, and graduate emulator test.
-4. **Verification** - Build/deploy checks, evidence, and a 100–150 word reflection.
+3. **Trust boundaries** - Server-side OpenAI Quest Coach, idempotent callable reward, and graduate emulator test.
+4. **Verification** - Physical-device evidence, release APK, and a 100–150 word reflection.
 
 ## Flutter Android client
 
@@ -32,7 +32,8 @@ For the Quest Coach, place the OpenAI key only in the local
 `functions/.secret.local` file as `OPENAI_API_KEY=...`; never put it in Flutter,
 `.env.local`, screenshots, or Git. The callable Function reads the key
 server-side and sends only the learner's question, challenge, and completion
-state to the OpenAI Responses API.
+state to the OpenAI Responses API. OpenAI is used as the permitted AI provider
+for this implementation; Gemini is not required.
 
 ## Local setup
 
@@ -47,9 +48,38 @@ npm.cmd run build
 
 The Firebase web configuration is supplied through `.env.local`; service-account credentials must never be placed in the client environment.
 
-## Graduate evidence
+## Graduate pathway
 
-The final README will record the emulator test command and result, the Hosting URL, the Auth → Firestore → callable Function trust boundary, the coach safety check, and the duplicate-completion result.
+The graduate pathway completes the same core app as the undergraduate pathway
+and adds design justification plus one automated emulator test. This project
+demonstrates the Auth → Firestore → callable Function trust boundary:
+
+- Firebase Auth identifies the learner.
+- Firestore Rules allow signed-in learners to read the shared challenge and only
+  their own progress.
+- Clients cannot write reward fields.
+- Callable Functions derive the UID from verified Auth context, read the
+  learner's challenge state, call the server-side AI provider, and award the
+  fixed reward transactionally.
+- The automated boundary test proves that a direct client attempt to write
+  reward progress is denied.
+
+## Evidence
+
+Screenshots are stored separately in [.demo-evidence](./.demo-evidence):
+
+- Sign-in screen
+- Signed-in challenge and progress
+- OpenAI Quest Coach hint
+- Successful 10-point reward and badge
+- Duplicate-completion protection
+
+The release artifact is generated at
+`mobile_app/build/app/outputs/flutter-apk/app-release.apk`.
+
+The existing Firebase Hosting URL is
+`https://cloud-quest-mustufa.web.app`. Hosting is retained as the existing
+project URL, but the primary graded client is the Flutter Android app.
 
 ## Data model
 
@@ -83,7 +113,8 @@ Pop-Location
 
 Result: **1 test passed**. An authenticated learner can read the challenge, while a direct client write attempting to award `999` points is denied by Firestore Rules.
 
-The web production build also passes with `npm.cmd run build`.
+The Flutter production checks pass with `flutter analyze`, `flutter test`, and
+`flutter build apk --release`.
 
 ## Reflection (graduate pathway)
 
@@ -91,11 +122,14 @@ The Quest Coach is a callable Firebase Function that reads the shared challenge 
 
 ## Deployment
 
-The configured Firebase project is `cloud-quest-mustufa`. After enabling the required services, run:
+The configured Firebase project is `cloud-quest-mustufa`. The mobile app is
+tested locally with Firebase emulators so no Blaze billing upgrade is required
+for the demonstrated workflow. If production Functions deployment is required
+later, it must be enabled separately on a billing-enabled Firebase project.
 
 ```powershell
 npm.cmd run build
-npx.cmd firebase-tools deploy --only hosting,functions,firestore:rules
+npx.cmd firebase-tools deploy --only hosting,firestore:rules
 ```
 
-Hosting URL: **pending course project configuration**.
+Hosting URL: `https://cloud-quest-mustufa.web.app`
