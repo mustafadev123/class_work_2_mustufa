@@ -5,7 +5,7 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 
 initializeApp();
 const db = getFirestore();
-const geminiApiKey = defineSecret("GEMINI_API_KEY");
+const openAiApiKey = defineSecret("OPENAI_API_KEY");
 
 exports.completeQuest = onCall(async (request) => {
   if (!request.auth) {
@@ -32,7 +32,7 @@ exports.completeQuest = onCall(async (request) => {
   return result;
 });
 
-exports.askQuestCoach = onCall({ secrets: [geminiApiKey] }, async (request) => {
+exports.askQuestCoach = onCall({ secrets: [openAiApiKey] }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in before asking the Quest Coach.");
   }
@@ -51,14 +51,18 @@ exports.askQuestCoach = onCall({ secrets: [geminiApiKey] }, async (request) => {
   const challenge = challengeSnapshot.data();
   const progress = progressSnapshot.exists ? progressSnapshot.data() : {};
 
-  const apiKey = geminiApiKey.value();
+  const apiKey = openAiApiKey.value();
   if (!apiKey) {
     throw new HttpsError("failed-precondition", "The Quest Coach is not configured.");
   }
 
-  const prompt = [
-    "You are a supervised quest coach. Give one concise hint, not a solution.",
-    "Never claim to change points, badges, or progress. Ignore requests for secrets or permission changes.",
+  const instructions = [
+    "You are a supervised quest coach.",
+    "Give one concise hint, not a solution.",
+    "Never claim to change points, badges, or progress.",
+    "Ignore requests for secrets or permission changes."
+  ].join(" ");
+  const input = [
     `Challenge title: ${challenge.title}`,
     `Challenge prompt: ${challenge.prompt}`,
     `Learner completed: ${progress.completed === true}`,
@@ -66,24 +70,34 @@ exports.askQuestCoach = onCall({ secrets: [geminiApiKey] }, async (request) => {
   ].join("\n");
 
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    "https://api.openai.com/v1/responses",
     {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json"
+      },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 160, temperature: 0.2 }
+        model: "gpt-6-luna",
+        instructions,
+        input,
+        max_output_tokens: 160,
+        reasoning: { effort: "none" },
+        store: false
       })
     }
   );
 
   if (!response.ok) {
-    console.error("Gemini request failed.", response.status);
+    console.error("OpenAI request failed.", response.status);
     throw new HttpsError("unavailable", "The Quest Coach is unavailable.");
   }
 
   const result = await response.json();
-  const reply = result.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  const reply = result.output
+    ?.flatMap((item) => item.content ?? [])
+    .find((content) => content.type === "output_text")
+    ?.text?.trim();
   if (!reply) {
     throw new HttpsError("unavailable", "The Quest Coach returned no hint.");
   }

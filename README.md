@@ -28,11 +28,11 @@ flutter run -d <device-id> --dart-define=FIREBASE_EMULATOR_HOST=<laptop-ip>
 Pop-Location
 ```
 
-For the Quest Coach, place the rotated Gemini key only in the local
-`functions/.secret.local` file as `GEMINI_API_KEY=...`; never put it in Flutter,
+For the Quest Coach, place the OpenAI key only in the local
+`functions/.secret.local` file as `OPENAI_API_KEY=...`; never put it in Flutter,
 `.env.local`, screenshots, or Git. The callable Function reads the key
 server-side and sends only the learner's question, challenge, and completion
-state to Gemini.
+state to the OpenAI Responses API.
 
 ## Local setup
 
@@ -87,7 +87,7 @@ The web production build also passes with `npm.cmd run build`.
 
 ## Reflection (graduate pathway)
 
-The Quest Coach is a callable Firebase Function that reads the shared challenge and signed-in learner progress before requesting one concise hint from Gemini. I checked safety by attempting a direct client write to the reward document; Firestore Rules denied it, and the reward Function derives the UID from verified Auth context. Completion is explicit, and a transaction makes the 10-point First Quest reward idempotent on retries. The limitation is that local device verification depends on a running emulator and a locally configured Gemini secret; a production deployment would also require a billing-enabled Firebase project. A next step is adding automated coverage for duplicate callable completion and adversarial coach prompts. No client receives service credentials.
+The Quest Coach is a callable Firebase Function that reads the shared challenge and signed-in learner progress before requesting one concise hint from OpenAI. I checked safety by attempting a direct client write to the reward document; Firestore Rules denied it, and the reward Function derives the UID from verified Auth context. Completion is explicit, and a transaction makes the 10-point First Quest reward idempotent on retries. The limitation is that local device verification depends on a running emulator and a locally configured OpenAI secret; a production deployment would also require a billing-enabled Firebase project. A next step is adding automated coverage for duplicate callable completion and adversarial coach prompts. No client receives service credentials.
 
 ## Deployment
 
