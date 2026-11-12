@@ -91,9 +91,15 @@ class _SignInScreenState extends State<SignInScreen> {
       }
     } on FirebaseAuthException catch (error) {
       if (mounted) {
-        setState(() => status = error.code == 'invalid-credential'
-            ? 'The email or password is not correct.'
-            : 'Authentication failed. Try again.');
+        final message = switch (error.code) {
+          'invalid-credential' || 'wrong-password' => 'The email or password is not correct.',
+          'invalid-email' => 'Enter a valid email address.',
+          'email-already-in-use' => 'That email already has an account. Sign in instead.',
+          'weak-password' => 'Choose a password with at least six characters.',
+          'network-request-failed' => 'The phone cannot reach the local Firebase emulator.',
+          _ => 'Authentication failed (${error.code}). ${error.message ?? 'Try again.'}',
+        };
+        setState(() => status = message);
       }
     } finally {
       if (mounted) setState(() => busy = false);
