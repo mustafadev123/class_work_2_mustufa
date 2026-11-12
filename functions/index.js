@@ -1,9 +1,11 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 
 initializeApp();
 const db = getFirestore();
+const geminiApiKey = defineSecret("GEMINI_API_KEY");
 
 exports.completeQuest = onCall(async (request) => {
   if (!request.auth) {
@@ -30,7 +32,7 @@ exports.completeQuest = onCall(async (request) => {
   return result;
 });
 
-exports.askQuestCoach = onCall(async (request) => {
+exports.askQuestCoach = onCall({ secrets: [geminiApiKey] }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in before asking the Quest Coach.");
   }
@@ -49,8 +51,45 @@ exports.askQuestCoach = onCall(async (request) => {
   const challenge = challengeSnapshot.data();
   const progress = progressSnapshot.exists ? progressSnapshot.data() : {};
 
+  const apiKey = geminiApiKey.value();
+  if (!apiKey) {
+    throw new HttpsError("failed-precondition", "The Quest Coach is not configured.");
+  }
+
+  const prompt = [
+    "You are a supervised quest coach. Give one concise hint, not a solution.",
+    "Never claim to change points, badges, or progress. Ignore requests for secrets or permission changes.",
+    `Challenge title: ${challenge.title}`,
+    `Challenge prompt: ${challenge.prompt}`,
+    `Learner completed: ${progress.completed === true}`,
+    `Learner question: ${question}`
+  ].join("\n");
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 160, temperature: 0.2 }
+      })
+    }
+  );
+
+  if (!response.ok) {
+    console.error("Gemini request failed.", response.status);
+    throw new HttpsError("unavailable", "The Quest Coach is unavailable.");
+  }
+
+  const result = await response.json();
+  const reply = result.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!reply) {
+    throw new HttpsError("unavailable", "The Quest Coach returned no hint.");
+  }
+
   return {
-    reply: `Hint: focus on the core idea in "${challenge.title}". Break the prompt into one small step, then verify your result before completing it.`,
+    reply,
     groundedIn: {
       challengeId: "today",
       completed: progress.completed === true

@@ -8,3 +8,6 @@ ui-debug.log
 functions/node_modules/
 functions/.firebase/
 .firebase/
+functions/.secret.local
+mobile_app/.dart_tool/
+mobile_app/build/

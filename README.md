@@ -1,6 +1,6 @@
 # Cloud Quest
 
-Cloud Quest is a small Firebase learning journey for CW-02. It follows the **graduate pathway**: the core learner flow is paired with an automated emulator test for an authentication, read-only, reward, or duplicate-completion boundary.
+Cloud Quest is a small Firebase learning journey for CW-02. It follows the **graduate pathway**: the core learner flow is paired with an automated emulator test for an authentication, read-only, reward, or duplicate-completion boundary. The Android client is implemented in Flutter for physical-device testing.
 
 ## Phase plan
 
@@ -8,6 +8,31 @@ Cloud Quest is a small Firebase learning journey for CW-02. It follows the **gra
 2. **Core flow** - Authentication, protected challenge view, learner progress, and sign-out.
 3. **Trust boundaries** - Read-only Quest Coach tool, idempotent callable reward, and graduate emulator test.
 4. **Verification** - Build/deploy checks, evidence, and a 100–150 word reflection.
+
+## Flutter Android client
+
+The mobile client is in [mobile_app](./mobile_app). It uses the same Firebase Auth,
+Firestore, callable Functions, rules, and data model as the original web client.
+The connected Android-device workflow uses the local emulators without requiring
+the Blaze billing plan:
+
+```powershell
+$env:FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"
+Push-Location functions
+npm.cmd run seed
+Pop-Location
+
+Push-Location mobile_app
+flutter pub get
+flutter run -d <device-id> --dart-define=FIREBASE_EMULATOR_HOST=<laptop-ip>
+Pop-Location
+```
+
+For the Quest Coach, place the rotated Gemini key only in the local
+`functions/.secret.local` file as `GEMINI_API_KEY=...`; never put it in Flutter,
+`.env.local`, screenshots, or Git. The callable Function reads the key
+server-side and sends only the learner's question, challenge, and completion
+state to Gemini.
 
 ## Local setup
 
@@ -62,7 +87,7 @@ The web production build also passes with `npm.cmd run build`.
 
 ## Reflection (graduate pathway)
 
-The Quest Coach is a callable Firebase Function that reads the shared challenge and signed-in learner progress before returning a grounded hint. I checked safety by attempting a direct client write to the reward document; Firestore Rules denied it, and the reward Function derives the UID from verified Auth context. Completion is explicit, and a transaction makes the 10-point First Quest reward idempotent on retries. The limitation is that the coach response is deterministic rather than connected to a production model gateway, so model quality is not evaluated. A next step is connecting a server-side provider and adding emulator coverage for duplicate completion and adversarial prompts. No client receives service credentials.
+The Quest Coach is a callable Firebase Function that reads the shared challenge and signed-in learner progress before requesting one concise hint from Gemini. I checked safety by attempting a direct client write to the reward document; Firestore Rules denied it, and the reward Function derives the UID from verified Auth context. Completion is explicit, and a transaction makes the 10-point First Quest reward idempotent on retries. The limitation is that local device verification depends on a running emulator and a locally configured Gemini secret; a production deployment would also require a billing-enabled Firebase project. A next step is adding automated coverage for duplicate callable completion and adversarial coach prompts. No client receives service credentials.
 
 ## Deployment
 
