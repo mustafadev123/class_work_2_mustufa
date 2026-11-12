@@ -66,7 +66,7 @@ The Quest Coach is a callable Firebase Function that reads the shared challenge 
 
 ## Deployment
 
-After configuring the course Firebase project alias and `.env.local`, run:
+The configured Firebase project is `cloud-quest-mustufa`. After enabling the required services, run:
 
 ```powershell
 npm.cmd run build
