@@ -118,14 +118,11 @@ The Flutter production checks pass with `flutter analyze`, `flutter test`, and
 
 ## Reflection (graduate pathway)
 
-The Quest Coach is a callable Firebase Function that reads the shared challenge and signed-in learner progress before requesting one concise hint from OpenAI. I checked safety by attempting a direct client write to the reward document; Firestore Rules denied it, and the reward Function derives the UID from verified Auth context. Completion is explicit, and a transaction makes the 10-point First Quest reward idempotent on retries. The limitation is that local device verification depends on a running emulator and a locally configured OpenAI secret; a production deployment would also require a billing-enabled Firebase project. A next step is adding automated coverage for duplicate callable completion and adversarial coach prompts. No client receives service credentials.
+The Quest Coach is a callable Firebase Function that reads the shared challenge and signed-in learner progress before requesting one concise hint from OpenAI. I checked safety by attempting a direct client write to the reward document; Firestore Rules denied it, and the reward Function derives the UID from verified Auth context. Completion is explicit, and a transaction makes the 10-point First Quest reward idempotent on retries. A next step is adding automated coverage for duplicate callable completion and adversarial coach prompts. No client receives service credentials.
 
 ## Deployment
 
-The configured Firebase project is `cloud-quest-mustufa`. The mobile app is
-tested locally with Firebase emulators so no Blaze billing upgrade is required
-for the demonstrated workflow. If production Functions deployment is required
-later, it must be enabled separately on a billing-enabled Firebase project.
+The configured Firebase project is `cloud-quest-mustufa`. 
 
 ```powershell
 npm.cmd run build
